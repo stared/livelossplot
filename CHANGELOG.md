@@ -7,9 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-07
+
+### Added
+
+- Add `BokehPlot(auto_open=False)` for scripts that should save plots without opening a browser.
+
+### Changed
+
+- Refresh the development lockfile.
+
 ### Fixed
 
 - Allow IPython 7.34, the version pinned by Google Colab.
+- Render the last Bokeh row when it has fewer plots than the configured column count.
 
 ## [0.6.1] - 2026-05-05
 
