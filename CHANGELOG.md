@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Allow IPython 7.34, the version pinned by Google Colab.
+
 ## [0.6.1] - 2026-05-05
 
 Internal cleanup pass and a few small breaking removals. For older Python or

@@ -32,7 +32,7 @@ classifiers = [
 dependencies = [
     "matplotlib>=3.6",
     "bokeh>=3.0",
-    "ipython>=8.0",
+    "ipython>=7.34",
 ]
 
 [project.urls]
