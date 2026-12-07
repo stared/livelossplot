@@ -11,7 +11,9 @@ class BokehPlot(BaseOutput):
         max_cols: int = 2,
         skip_first: int = 2,
         cell_size: tuple[int, int] = (400, 300),
-        output_file: str = './bokeh_output.html'
+        output_file: str = './bokeh_output.html',
+        *,
+        auto_open: bool = True,
     ):
         """
         Args:
@@ -19,6 +21,7 @@ class BokehPlot(BaseOutput):
             skip_first: flag, skip first log
             cell_size: size of one chart
             output_file: file to save the output
+            auto_open: open the first plot in a browser in script mode
         """
         from bokeh import io, palettes, plotting
         self.plotting = plotting
@@ -30,6 +33,7 @@ class BokehPlot(BaseOutput):
         self.is_notebook = False
         self.is_colab = 'google.colab' in sys.modules
         self.output_file = output_file
+        self.auto_open = auto_open
         self.colors = palettes.Category10[10]
         self._colab_handle = None
 
@@ -72,14 +76,7 @@ class BokehPlot(BaseOutput):
         for group_name, group_logs in log_groups.items():
             fig = self.plotting.figure(title=group_name)
             self.figures[group_name] = self._draw_metric_subplot(fig, group_logs)
-        rows, row = [], []
-        for idx, fig in enumerate(self.figures.values(), start=1):
-            row.append(fig)
-            if idx % self.max_cols == 0:
-                rows.append(row)
-                row = []
-        if row:
-            rows.append(row)
+        rows = self._build_grid_rows()
         grid = self.plotting.gridplot(rows, sizing_mode='scale_width', width=self.plot_width, height=self.plot_height)
         bokeh_doc = file_html(grid, CDN, 'livelossplot')
         iframe_height = self.plot_height * len(rows) + 60
@@ -130,18 +127,18 @@ class BokehPlot(BaseOutput):
         )
         return fig
 
-    def _create_grid_plot(self):
-        rows = []
-        row = []
-        for idx, fig in enumerate(self.figures.values(), start=1):
-            row.append(fig)
-            if idx % self.max_cols == 0:
-                rows.append(row)
-                row = []
+    def _build_grid_rows(self) -> list[list]:
+        figures = list(self.figures.values())
+        return [figures[start:start + self.max_cols] for start in range(0, len(figures), self.max_cols)]
+
+    def _create_grid_plot(self) -> None:
+        rows = self._build_grid_rows()
         self.grid = self.plotting.gridplot(
             rows, sizing_mode='scale_width', width=self.plot_width, height=self.plot_height
         )
-        self.target = self.plotting.show(self.grid, notebook_handle=self.is_notebook)
+        self.target = None
+        if self.is_notebook or self.auto_open:
+            self.target = self.plotting.show(self.grid, notebook_handle=self.is_notebook)
 
     def set_output_mode(self, mode: OutputMode) -> None:
         self.is_notebook = mode == 'notebook'

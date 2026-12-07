@@ -1,25 +1,20 @@
-import os
-
-import numpy as np
+from unittest.mock import patch
 
 from livelossplot import PlotLosses
 from livelossplot.outputs import BokehPlot
 
 
-def test_bokeh_plot():
-    logger = BokehPlot()
+def test_bokeh_plot(tmp_path):
+    output_file = tmp_path / 'bokeh_output.html'
+    plot = BokehPlot(max_cols=2, output_file=str(output_file), auto_open=False)
+    liveplot = PlotLosses(outputs=[plot], mode='script')
 
-    liveplot = PlotLosses(outputs=[logger], mode='script')
+    with patch.object(plot.plotting, 'show') as show:
+        for i in range(3):
+            liveplot.update({'acc': 0.6, 'loss': 1 / (i + 1), 'duration': i + 1})
+            liveplot.send()
 
-    for i in range(3):
-        liveplot.update(
-            {
-                'acc': 1 - np.random.rand() / (i + 2.),
-                'val_acc': 1 - np.random.rand() / (i + 0.5),
-                'loss': 1. / (i + 2.),
-                'val_loss': 1. / (i + 0.5)
-            }
-        )
-        liveplot.send()
-
-    assert os.path.isfile(logger.output_file)
+    show.assert_not_called()
+    positions = {(row, column) for child, row, column in plot.grid.children if hasattr(child, 'title')}
+    assert positions == {(0, 0), (0, 1), (1, 0)}
+    assert '<script' in output_file.read_text()
